@@ -305,12 +305,14 @@ const BR = { a: new V3(-536, 0, -307), b: new V3(-303, 0, -755) };
   const pm = mergeGeometries(pg); pm.computeVertexNormals(); scene.add(new THREE.Mesh(pm, PY));
 }
 
+/* metres from the line between the photographer and the opera house: no boats there */
+const sight = (x, y) => { const k = clamp(((x + 266) * 266 + (y - 362) * -362) / (266 * 266 + 362 * 362), 0, 1); return Math.hypot(x + 266 - 266 * k, y - 362 + 362 * k); };
 /* ---------- boats: a hull, a cabin, a mast light ---------- */
 const boats = [];
 { const hull = new THREE.Shape(); hull.moveTo(-1, -.28); hull.lineTo(.45, -.28); hull.quadraticCurveTo(.85, -.2, 1.08, 0); hull.quadraticCurveTo(.85, .2, .45, .28); hull.lineTo(-1, .28);
   const hg = new THREE.ExtrudeGeometry(hull, { depth: .24, bevelEnabled: false }); hg.rotateX(-Math.PI / 2); const cab = new THREE.ExtrudeGeometry(hull, { depth: .16, bevelEnabled: false }); cab.rotateX(-Math.PI / 2); cab.scale(.62, 1, .72); cab.translate(-.12, .24, 0);
   const n = small ? 26 : 44, H = new THREE.InstancedMesh(hg, new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: .6 }), n), K = new THREE.InstancedMesh(cab, new THREE.MeshBasicMaterial({ color: 0xffb066 }), n), o = new THREE.Object3D(); let i = 0, g = 0;
-  while (i < n && g++ < 4000) { const x = lerp(-420, 760, rnd()), y = lerp(-250, 620, rnd()); if (D.land.some(p => inside(p, x, y)) || D.land.some(p => p.some(q => Math.hypot(q[0] - x, q[1] - y) < 26))) continue; if (Math.hypot(x - 400, y + 96) < 190 || Math.hypot(x - 235, y - 262) < 150 || Math.hypot(x + 266, y - 362) < 130 || (x > 40 && x < 330 && y > -100 && y < 60)) continue;
+  while (i < n && g++ < 4000) { const x = lerp(-420, 760, rnd()), y = lerp(-250, 620, rnd()); if (D.land.some(p => inside(p, x, y)) || D.land.some(p => p.some(q => Math.hypot(q[0] - x, q[1] - y) < 26))) continue; if (Math.hypot(x - 400, y + 96) < 190 || Math.hypot(x - 235, y - 262) < 150 || sight(x, y) < 75 || (x > 40 && x < 330 && y > -100 && y < 60)) continue;
     const s = rnd() < .16 ? 17 : 4 + rnd() * 4; o.position.set(x, -.3, -y); o.rotation.y = rnd() * 6.3; o.scale.setScalar(s); o.updateMatrix(); H.setMatrixAt(i, o.matrix); K.setMatrixAt(i, o.matrix); lampAt(x, s * .85, -y, 1, .9, .75, .7); i++; }
   H.count = K.count = i; K.material.color.multiplyScalar(.30); scene.add(H, K); boats.push(H, K); }
 
