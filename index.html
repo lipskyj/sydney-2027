@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Sydney countdown to 2027</title>
+<meta name="claude:search" content="A live 3D countdown to New Year 2027 at the Sydney Opera House, seen at night across the harbour with the Harbour Bridge, city lights and fireworks. The sails pulse with light in the last ten seconds. Change the view, preview midnight, or compare the model with a real photo. New Year's Eve clock, Sydney fireworks.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#060d20;color:#f6f1e7;font:16px/1.4 "Hanken Grotesk",Arial,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 1.6s}
+.ready canvas{opacity:1}
+main{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(16px,3vw,40px)}
+h1{margin:0;font-weight:400;font-size:clamp(16px,1.5vw,21px);text-shadow:0 1px 12px #000a}
+#clock{margin-top:14px!important;display:flex;gap:clamp(14px,2.4vw,38px);margin:0;text-shadow:0 2px 24px #000c}
+#clock div{display:flex;flex-direction:column-reverse}
+#clock dd{margin:0;font-weight:300;font-size:clamp(42px,6.6vw,104px);line-height:.92;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#clock dt{font-size:15px;color:#e5dccb;margin-top:6px}
+#year{display:none;margin:0;font-weight:300;font-size:clamp(42px,6.6vw,104px);line-height:1.1;letter-spacing:-.03em;text-shadow:0 2px 24px #000c}
+.happy h1 span{display:none}.happy #year{display:block}.happy #clock{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;pointer-events:auto;align-items:center}
+.set{display:flex;flex-wrap:wrap;gap:2px}
+button{font:500 15px/1 "Hanken Grotesk",Arial,sans-serif;color:#f6f1e7;background:#0a142cb8;border:0;min-height:44px;padding:0 15px;cursor:pointer;transition:background .2s}
+.set button:first-child{border-radius:22px 0 0 22px}.set button:last-child{border-radius:0 22px 22px 0}
+.one{border-radius:22px}
+button:hover{background:#1d2d55}
+button[aria-pressed=true]{background:#f6f1e7;color:#0a142c}
+#now{background:#ffb35c;color:#231200}#now:hover{background:#ffc680}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #7fd0ff;outline-offset:2px}
+#real2{display:none}.happy #real2{display:block}.happy #now{display:none}
+small{font-size:13px;color:#cfc8ba;text-shadow:0 1px 8px #000}
+a{color:inherit;pointer-events:auto}
+#real{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.5;display:none;pointer-events:none;max-width:none}
+.comparing #real{display:block}
+#cmp{display:none;gap:12px;align-items:center;font-size:15px;background:#0a142cd9;border-radius:22px;padding:0 18px;min-height:44px}
+.comparing #cmp{display:flex}
+.comparing #clock,.comparing #year,.comparing #now,.comparing #real2,.comparing #zone,.comparing #snd{display:none}
+#mix{width:min(260px,44vw);accent-color:#ffb35c;height:44px}
+#wait{position:fixed;inset:0;display:grid;place-items:center;transition:opacity .8s;pointer-events:none}
+.ready #wait{opacity:0}
+@media(max-width:640px){button{padding:0 12px}.bar{gap:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Sydney Opera House at night. Drag to look around."></canvas>
+<img id="real" alt="Photograph of the Sydney Opera House from the same place" data-src="photo.jpg">
+<p id="wait">Building the opera house</p>
+<main>
+  <div>
+    <h1>Sydney Opera House<span>, counting down to 2027</span></h1>
+    <dl id="clock" role="timer">
+      <div><dt>days</dt><dd id="d">0</dd></div><div><dt>hours</dt><dd id="h">00</dd></div><div><dt>minutes</dt><dd id="m">00</dd></div><div><dt>seconds</dt><dd id="s">00</dd></div>
+    </dl>
+    <p id="year">Happy 2027</p>
+  </div>
+  <div>
+    <div class="bar">
+      <button id="now" class="one">See midnight now</button><button id="real2" class="one">Back to the countdown</button>
+      <div class="set" role="group" aria-label="View"><button data-view="harbour" aria-pressed="true">Harbour</button><button data-view="cove" aria-pressed="false">Bridge</button><button data-view="above" aria-pressed="false">Above</button><button data-view="photo" aria-pressed="false">Compare with photo</button></div>
+      <label id="cmp" for="mix">Model<input id="mix" type="range" min="0" max="100" value="50">Photo</label>
+      <div class="set" id="zone" role="group" aria-label="Midnight"><button data-zone="me" aria-pressed="true">My midnight</button><button data-zone="syd" aria-pressed="false">Sydney's midnight</button></div>
+      <button id="snd" class="one" aria-pressed="false">Sound off</button>
+    </div>
+    <p style="margin:12px 0 0"><small>Unofficial model. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Photo: <a href="https://commons.wikimedia.org/wiki/File:Sydney_(AU),_Opera_House_--_2019_--_2152.jpg">Dietmar Rabich</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, resized</small></p>
+  </div>
+</main>
+<script src="data.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
