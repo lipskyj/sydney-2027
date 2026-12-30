@@ -1,0 +1,7 @@
+pages/
+.venv/
+out/
+video/*
+!video/sydney-2027-linkedin.mp4
+__pycache__/
+node_modules/

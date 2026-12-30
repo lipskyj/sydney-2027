@@ -1,0 +1,18 @@
+// real clicks on every control, headless and muted: node tools/clicks.cjs [url]
+const {chromium}=require('C:/Dev/_rjukan-frozen11/node_modules/playwright'),http=require('http'),fs=require('fs'),path=require('path');
+const T={'.html':'text/html','.js':'text/javascript','.jpg':'image/jpeg'};
+const S=http.createServer((q,r)=>{const f=path.join(__dirname,'../site',q.url.split('?')[0]==='/'?'index.html':q.url.split('?')[0]);fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'text/plain'});r.end(b)})}).listen(0,async()=>{
+const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--mute-audio','--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']});
+const U=process.argv[2]||'http://localhost:'+S.address().port+'/',ok=(n,v,x='')=>console.log(v?'PASS':'FAIL',n,x);
+const open=async(o={},init)=>{const c=await b.newContext({viewport:{width:1366,height:768},...o}),p=await c.newPage();p.er=[];p.on('pageerror',e=>p.er.push(e.message));p.on('console',m=>m.type()==='error'&&p.er.push(m.text().slice(0,300)));if(init)await p.addInitScript(init);await p.goto(U);await p.waitForSelector('body.ready',{timeout:20000});return p};
+const left=p=>p.evaluate(()=>['d','h','m','s'].reduce((a,k,i)=>a+ +document.getElementById(k).textContent*[86400,3600,60,1][i],0)),vis=(p,s)=>p.locator(s).isVisible();
+const A=(async()=>{const p=await open({timezoneId:'Asia/Jerusalem'});let t=(Date.UTC(2026,11,31,22)-Date.now())/1000,l=await left(p);ok('my midnight is Israel midnight',Math.abs(l-t)<3,l+' vs '+Math.round(t));
+ await p.click('[data-zone=syd]');await p.waitForTimeout(400);t=(Date.UTC(2026,11,31,13)-Date.now())/1000;l=await left(p);ok("Sydney's midnight",Math.abs(l-t)<3,l+' vs '+Math.round(t));
+ for(const v of['cove','above','photo','harbour']){await p.click(`[data-view=${v}]`);await p.waitForTimeout(500);ok('view '+v,await p.getAttribute(`[data-view=${v}]`,'aria-pressed')==='true');
+  if(v==='photo'){await p.locator('#mix').fill('100');await p.waitForTimeout(300);ok('slider shows the photo',+await p.evaluate(()=>getComputedStyle(document.getElementById('real')).opacity)>.98)}}
+ await p.click('#snd');await p.waitForTimeout(300);ok('sound on',await p.getAttribute('#snd','aria-pressed')==='true',await p.textContent('#snd'));await p.click('#snd');ok('sound off again',await p.getAttribute('#snd','aria-pressed')==='false');
+ await p.mouse.move(900,250);await p.mouse.down();await p.mouse.move(700,250,{steps:5});await p.mouse.up();
+ await p.click('#now');await p.waitForTimeout(1500);l=await left(p);ok('see midnight now counts the last seconds',l>0&&l<=20,l);await p.waitForTimeout((l+3)*1000);ok('Happy 2027 shows',await vis(p,'#year')&&!await vis(p,'#clock'));
+ await p.click('#real2');await p.waitForTimeout(500);l=await left(p);ok('back to the countdown',l>86400&&await vis(p,'#clock'),l);ok('no page errors',!p.er.length,p.er.join('|'))})();
+const B=(async()=>{const p=await open({},()=>{const D=Date,o=D.UTC(2027,0,1,5)-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+o)}static now(){return D.now()+o}}});await p.waitForTimeout(9000);ok('opened on 1 January: Happy 2027',await vis(p,'#year')&&!await vis(p,'#clock'));await p.screenshot({path:'out/after.jpg',type:'jpeg',quality:80});await p.click('#real2');await p.waitForTimeout(700);ok('see midnight again replays',await vis(p,'#clock')&&await left(p)<=11);ok('no errors after midnight',!p.er.length,p.er.join('|'))})();
+await Promise.all([A,B].map(x=>x.catch(e=>ok('ran to the end',false,e.message.slice(0,300)))));await b.close();S.close()});

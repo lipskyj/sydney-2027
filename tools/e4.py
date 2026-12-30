@@ -1,0 +1,31 @@
+p='tools/env.py';s=open(p,encoding='utf-8').read()
+if 'BAYS' not in s:
+    s=s.replace("land=[]\n","land=[]\nBAYS=[(500,100),(-200,300),(-200,-60),(583,-1109),(583,1560)] # points known to be water: harbour, Sydney Cove, Woolloomooloo Bay, Neutral Bay\n",1)
+    s=s.replace("wat=p.buffer(-3).contains(Point(500,100)) or p.buffer(-3).contains(Point(-200,300))","wat=any(p.contains(Point(q)) for q in BAYS)")
+    s=s.replace("print(len(bl)","print('opera on land:',any(Polygon(l).contains(Point(0,0)) for l in land));print(len(bl)")
+open(p,'w',encoding='utf-8').write(s)
+p='site/main.js';s=open(p,encoding='utf-8').read()
+def r(a,b):
+    global s
+    assert s.count(a)>=1,a[:70]; s=s.replace(a,b)
+# projection on glass and concrete
+r("side: THREE.DoubleSide, uniforms: { time: U.time },\n  vertexShader: 'attribute vec2 rib; varying vec2 u; varying vec3 w; void main(){ u = rib; w = position;","side: THREE.DoubleSide, uniforms: { time: U.time, proj: U.proj, projM: U.projM, projOn: U.projOn },\n  vertexShader: 'attribute vec2 rib; uniform mat4 projM; varying vec4 pr; varying vec2 u; varying vec3 w; void main(){ u = rib; w = position; pr = projM*vec4(position,1.);")
+import re; s=re.sub(r"(fragmentShader: `varying vec2 u; varying vec3 w;) *\n(  void main\(\)\{ float m)",r"\1\n\2",s)
+r("fragmentShader: `varying vec2 u; varying vec3 w;\n  void main(){ float m","fragmentShader: `varying vec2 u; varying vec3 w; varying vec4 pr; uniform sampler2D proj; uniform float projOn;\n  void main(){ float m")
+r("c *= 1.-.82*max(bar,hz*.6); gl_FragColor","c *= 1.-.82*max(bar,hz*.6); float hi = smoothstep(19.,23.,w.y); vec3 pj = texture2D(proj,pr.xy/pr.w*.5+.5).rgb; c = mix(c, pj*.62*(1.-.45*bar), projOn*hi); gl_FragColor")
+r("totalEmissiveRadiance += pj*projOn*1.05","totalEmissiveRadiance += pj*projOn*.86")
+r("px2.fillText(txt, sailX, 290);","px2.fillText(txt, sailX[view] ?? 520, view === 'harbour' ? 300 : 290);")
+r("sailX = 548;","sailX = { harbour: 505, cove: 548 };")
+r("206 : 300}px","view === 'harbour' ? 250 : 206 : 300}px")
+r("const key = txt + '|' + Math.round(hue);","const key = txt + '|' + Math.round(hue) + view;")
+r("k = mix(col,","float open = mix(.3,1.,smoothstep(0.,.45,age)); k = open*mix(col,")
+r(".42, .62, .92)",".40, .60, 1.0)")
+# ground seen from above, street lights
+r("+(1.-wl)*.075)*exp(-length(vW.xz)*.0042);","+(1.-wl)*.16)*exp(-length(vW.xz)*.0042)+(1.-wl)*vec3(.020,.017,.015);")
+r("wall*.075*exp(-abs(vW.y-3.8)*.42);","wall*.075*exp(-abs(vW.y-3.8)*.42)+(1.-wall)*vec3(.052,.036,.027);")
+r("/* people on the shore","{ let k = 0, g = 0; while (k < 1500 && g++ < 30000) { const x = lerp(-1200, 300, rnd()), y = lerp(-1300, 1500, rnd()); if (y > -160 && x > -90 && y < 500 || !D.land.some(p => inside(p, x, y))) continue; lampAt(x, 11 + 14 * clamp((-y - 260) / 700, 0, 1), -y, 1, .62 + rnd() * .2, .3 + rnd() * .3, .8); k++; } }\n/* people on the shore")
+open(p,'w',encoding='utf-8').write(s)
+p='site/index.html';s=open(p,encoding='utf-8').read()
+r(".comparing #clock,.comparing #year{display:none}",".comparing #clock,.comparing #year,.comparing #now,.comparing #real2,.comparing #zone,.comparing #snd{display:none}")
+r('<div class="set" role="group" aria-label="Midnight">','<div class="set" id="zone" role="group" aria-label="Midnight">')
+open(p,'w',encoding='utf-8').write(s)
